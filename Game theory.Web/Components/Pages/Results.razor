@@ -1,0 +1,441 @@
+﻿@page "/results"
+@rendermode InteractiveServer
+@inject CalculationService Calculator
+
+<PageTitle>Результаты расчётов</PageTitle>
+
+<div class="container-fluid py-4">
+    <h2 class="mb-2">Результаты расчётов</h2>
+    <p class="text-muted mb-4">
+        Сравнение стратегий производства АКПП по инвестиционным показателям
+        и критериям теории игр
+    </p>
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-header">
+            <h5 class="mb-0">Исходные параметры</h5>
+        </div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <div class="text-muted">Первоначальные инвестиции</div>
+                    <strong>@Calculator.Settings.InitialInvestment.ToString("N0") руб.</strong>
+                </div>
+                <div class="col-md-3">
+                    <div class="text-muted">Годовая прибыль за фактор</div>
+                    <strong>@Calculator.Settings.AnnualProfit.ToString("N0") руб.</strong>
+                </div>
+                <div class="col-md-3">
+                    <div class="text-muted">Период расчёта</div>
+                    <strong>@Calculator.Settings.ProjectYears лет</strong>
+                </div>
+                <div class="col-md-3">
+                    <div class="text-muted">Ставка дисконтирования</div>
+                    <strong>@Calculator.Settings.DiscountRate %</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4 class="mb-0">Сравнение стратегий</h4>
+
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-bordered table-striped align-middle">
+            <thead class="table-dark">
+                <tr>
+                    <th>Стратегия</th>
+                    <th>Локализация</th>
+                    <th>Годовой доход</th>
+                    <th>Дисконтированный доход</th>
+                    <th>NPV</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in CalculationResults)
+                {
+                    <tr>
+                        <td><strong>@row.Name</strong></td>
+                        <td>@row.Localization.ToString("P0")</td>
+                        <td>@row.AnnualIncome.ToString("N0") руб.</td>
+                        <td>@row.DiscountedIncome.ToString("N0") руб.</td>
+                        <td class="@(row.Npv >= 0 ? "text-success" : "text-danger")">
+                            <strong>@row.Npv.ToString("N0") руб.</strong>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-header">
+            <h5 class="mb-0">Настройка расчёта</h5>
+        </div>
+
+        <div class="card-body">
+            <div class="row align-items-end g-3">
+                <div class="col-md-6">
+                    <label class="form-label">Метод расчёта</label>
+
+                    <select class="form-select" @bind="SelectedMethod">
+                        <option value="Maximax">Критерий Максимакса</option>
+                        <option value="Wald">Критерий Вальда</option>
+                        <option value="Savage">Критерий Сэвиджа</option>
+                        <option value="Hurwicz">Критерий Гурвица</option>
+                    </select>
+                </div>
+
+                <div class="col-md-6">
+                    <button class="btn btn-primary w-100"
+                            @onclick="Recalculate">
+                        Рассчитать
+                    </button>
+                </div>
+            </div>
+
+            @if (SelectedMethod == "Hurwicz")
+            {
+                <div class="mt-3">
+                    <label class="form-label">
+                        Коэффициент оптимизма: @OptimismCoefficient
+                    </label>
+
+                    <input type="range"
+                           class="form-range"
+                           min="0"
+                           max="1"
+                           step="0.05"
+                           @bind="OptimismCoefficient" />
+                </div>
+            }
+        </div>
+    </div>
+
+    
+
+    <h4 class="mt-5 mb-3">Результат выбранного метода</h4>
+
+@if (CalculationResults.Count > 0)
+{
+    var best = GetBestBySelectedMethod();
+
+    <div class="card shadow-sm mb-3">
+        <div class="card-body">
+            <div class="text-muted">Выбранный метод</div>
+            <h5>@GetMethodName()</h5>
+
+            @if (best != null)
+            {
+                <div class="mt-3">
+                    <div class="text-muted">
+                        Предпочтительная стратегия
+                    </div>
+                    <h3 class="text-success">@best.Name</h3>
+
+                    <div>
+                        Оценка:
+                        <strong>
+                            @GetSelectedValue(best).ToString("N0") руб.
+                        </strong>
+                    </div>
+
+                    @if (!string.IsNullOrEmpty(GetSelectedFactor(best)))
+                    {
+                        <div class="text-muted small mt-1">
+                            Определяющий фактор: @GetSelectedFactor(best)
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-bordered table-striped">
+            <thead class="table-dark">
+                <tr>
+                    <th>Стратегия</th>
+                    <th>Оценка по выбранному методу</th>
+                    <th>Определяющий фактор</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in CalculationResults)
+                {
+                    <tr>
+                        <td>@row.Name</td>
+                        <td>@GetSelectedValue(row).ToString("N0") руб.</td>
+                        <td>@GetSelectedFactor(row)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+    <h4 class="mt-5 mb-3">Критерии теории игр</h4>
+
+    <div class="table-responsive">
+        <table class="table table-bordered table-striped align-middle">
+            <thead class="table-dark">
+                <tr>
+                    <th>Стратегия</th>
+                    <th>Максимакс</th>
+                    <th>Вальд</th>
+                    <th>Сэвидж</th>
+                    <th>Гурвиц</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in CalculationResults)
+                {
+                    <tr>
+                        <td><strong>@row.Name</strong></td>
+                        <td>
+                            @row.MaximaxValue.ToString("N0") руб.
+                            <div class="small text-muted">@row.MaximaxFactor</div>
+                        </td>
+                        <td>
+                            @row.WaldValue.ToString("N0") руб.
+                            <div class="small text-muted">@row.WaldFactor</div>
+                        </td>
+                        <td>
+                            @row.SavageValue.ToString("N0") руб.
+                            <div class="small text-muted">@row.SavageFactor</div>
+                        </td>
+                        <td>@row.HurwiczValue.ToString("N0") руб.</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <h4 class="mt-5 mb-3">Предпочтительные стратегии по критериям</h4>
+
+    @if (CalculationResults.Count > 0)
+    {
+        <div class="row g-3">
+            <div class="col-md-6 col-xl-3">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <h6>Максимакс</h6>
+                        <strong>@BestMaximax.Name</strong>
+                        <div class="text-muted small">
+                            Наибольший возможный результат
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-xl-3">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <h6>Вальд</h6>
+                        <strong>@BestWald.Name</strong>
+                        <div class="text-muted small">
+                            Наилучший результат среди худших
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-xl-3">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <h6>Сэвидж</h6>
+                        <strong>@BestSavage.Name</strong>
+                        <div class="text-muted small">
+                            Минимальное максимальное сожаление
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-xl-3">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <h6>Гурвиц</h6>
+                        <strong>@BestHurwicz.Name</strong>
+                        <div class="text-muted small">
+                            Наибольшая взвешенная оценка
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private double OptimismCoefficient { get; set; } = 0.7;
+
+    private string SelectedMethod { get; set; } = "Maximax";
+
+    private List<StrategyResult> CalculationResults = new();
+
+    private StrategyResult BestMaximax =>
+    CalculationResults.OrderByDescending(x => x.MaximaxValue).First();
+
+    private StrategyResult BestWald =>
+        CalculationResults.OrderByDescending(x => x.WaldValue).First();
+
+    private StrategyResult BestSavage =>
+        CalculationResults.OrderBy(x => x.SavageValue).First();
+
+    private StrategyResult BestHurwicz =>
+        CalculationResults.OrderByDescending(x => x.HurwiczValue).First();
+
+    protected override void OnInitialized()
+    {
+        Recalculate();
+    }
+
+    private void Recalculate()
+    {
+        var alternatives = Calculator.GetAlternatives();
+        var settings = Calculator.Settings;
+
+        CalculationResults = new List<StrategyResult>();
+
+        foreach (var alternative in alternatives)
+        {
+            // Годовой доход по текущей модели коэффициентов
+            double annualIncome =
+                alternative.CalculateIncome(settings.AnnualProfit);
+
+            // Расчёт дисконтированного дохода за заданный период
+            double discountedIncome = 0;
+
+            for (int year = 1; year <= settings.ProjectYears; year++)
+            {
+                double discountFactor =
+                    Math.Pow(1 + settings.DiscountRate / 100, year);
+
+                discountedIncome += annualIncome / discountFactor;
+            }
+
+            // Чистый приведённый доход
+            double npv = discountedIncome - settings.InitialInvestment;
+
+            // Критерии теории игр
+            var maximax =
+                alternative.CalculateMaximax(settings.AnnualProfit);
+
+            var wald =
+                alternative.CalculateWald(settings.AnnualProfit);
+
+            var savage =
+                alternative.CalculateSavage(
+                    settings.AnnualProfit,
+                    alternatives);
+
+            double hurwicz =
+                alternative.CalculateHurwicz(
+                    settings.AnnualProfit,
+                    OptimismCoefficient);
+
+            CalculationResults.Add(new StrategyResult
+            {
+                Name = alternative.Name,
+                Localization = alternative.Localization,
+
+                AnnualIncome = annualIncome,
+                DiscountedIncome = discountedIncome,
+                Npv = npv,
+
+                MaximaxFactor = maximax.FactorName,
+                MaximaxValue = maximax.MaxProfit,
+
+                WaldFactor = wald.FactorName,
+                WaldValue = wald.MinProfit,
+
+                SavageFactor = savage.FactorName,
+                SavageValue = savage.MaxRegret,
+
+                HurwiczValue = hurwicz
+            });
+        }
+    }
+
+    private class StrategyResult
+    {
+        public string Name { get; set; } = "";
+
+        public double Localization { get; set; }
+
+        public double AnnualIncome { get; set; }
+        public double DiscountedIncome { get; set; }
+        public double Npv { get; set; }
+
+        public string MaximaxFactor { get; set; } = "";
+        public double MaximaxValue { get; set; }
+
+        public string WaldFactor { get; set; } = "";
+        public double WaldValue { get; set; }
+
+        public string SavageFactor { get; set; } = "";
+        public double SavageValue { get; set; }
+
+        public double HurwiczValue { get; set; }
+    }
+
+    // Получение названия выбранного критерия
+private string GetMethodName()
+{
+    return SelectedMethod switch
+    {
+        "Maximax" => "Критерий Максимакса",
+        "Wald" => "Критерий Вальда",
+        "Savage" => "Критерий Сэвиджа",
+        "Hurwicz" => "Критерий Гурвица",
+        _ => "Неизвестный метод"
+    };
+}
+
+// Получение оценки стратегии по выбранному критерию
+private double GetSelectedValue(StrategyResult row)
+{
+    return SelectedMethod switch
+    {
+        "Maximax" => row.MaximaxValue,
+        "Wald" => row.WaldValue,
+        "Savage" => row.SavageValue,
+        "Hurwicz" => row.HurwiczValue,
+        _ => 0
+    };
+}
+
+// Получение фактора, определившего оценку
+private string GetSelectedFactor(StrategyResult row)
+{
+    return SelectedMethod switch
+    {
+        "Maximax" => row.MaximaxFactor,
+        "Wald" => row.WaldFactor,
+        "Savage" => row.SavageFactor,
+        "Hurwicz" => "Взвешивание лучшего и худшего результатов",
+        _ => ""
+    };
+}
+
+// Определение предпочтительной стратегии
+private StrategyResult? GetBestBySelectedMethod()
+{
+    if (CalculationResults.Count == 0)
+        return null;
+
+    if (SelectedMethod == "Savage")
+    {
+        return CalculationResults
+            .OrderBy(x => x.SavageValue)
+            .First();
+    }
+
+    return CalculationResults
+        .OrderByDescending(x => GetSelectedValue(x))
+        .First();
+}
+}

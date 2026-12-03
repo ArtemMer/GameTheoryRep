@@ -1,0 +1,244 @@
+﻿@page "/parameters"
+@rendermode InteractiveServer
+
+@inject CalculationService Calculator
+
+<PageTitle>Параметры проекта</PageTitle>
+
+<div class="container-fluid py-4">
+
+    <h2 class="mb-2">Параметры проекта</h2>
+    <p class="text-muted mb-4">
+        Настройка инвестиционных показателей и коэффициентов стратегий
+    </p>
+
+    <!-- Общие параметры -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header">
+            <h4 class="mb-0">Общие параметры проекта</h4>
+        </div>
+
+        <div class="card-body">
+            <div class="row g-3">
+
+                <div class="col-md-6">
+                    <label class="form-label">
+                        Первоначальные инвестиции, руб.
+                    </label>
+
+                    <InputNumber class="form-control"
+                                 @bind-Value="InitialInvestment" />
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label">
+                        Годовая прибыль за фактор, руб.
+                    </label>
+
+                    <InputNumber class="form-control"
+                                 @bind-Value="AnnualProfit" />
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label">
+                        Срок расчёта, лет
+                    </label>
+
+                    <InputNumber class="form-control"
+                                 @bind-Value="ProjectYears" />
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label">
+                        Ставка дисконтирования, %
+                    </label>
+
+                    <InputNumber class="form-control"
+                                 @bind-Value="DiscountRate" />
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Альтернативы -->
+    <h4 class="mb-3">Стратегии производства</h4>
+
+    @foreach (var alternative in Alternatives)
+    {
+        <div class="card shadow-sm mb-4">
+
+            <div class="card-header">
+                <h5 class="mb-0">@alternative.Name</h5>
+            </div>
+
+            <div class="card-body">
+
+                <!-- Локализация -->
+                <h6 class="mb-3">Уровень локализации</h6>
+
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <label class="form-label">
+                            Локализация, %
+                        </label>
+
+                        <InputNumber class="form-control"
+                                     @bind-Value="alternative.Localization"
+                                     step="0.01" />
+
+                        <small class="text-muted">
+                            Значение от 0 до 100
+                        </small>
+                    </div>
+                </div>
+
+                <!-- Риски -->
+                <h6 class="mb-3">Коэффициенты рисков</h6>
+
+                <div class="row g-3 mb-4">
+
+                    <div class="col-md-6">
+                        <label class="form-label">
+                            Срыв импортозамещения
+                        </label>
+                        <InputNumber class="form-control"
+                                     @bind-Value="alternative.ImportDisruption"
+                                     step="0.1" />
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">
+                            Технологический сдвиг
+                        </label>
+                        <InputNumber class="form-control"
+                                     @bind-Value="alternative.TechnologyShift"
+                                     step="0.1" />
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">
+                            Дефицит кадров
+                        </label>
+                        <InputNumber class="form-control"
+                                     @bind-Value="alternative.StaffShortage"
+                                     step="0.1" />
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">
+                            Валютные и логистические риски
+                        </label>
+                        <InputNumber class="form-control"
+                                     @bind-Value="alternative.CurrencyAndLogistics"
+                                     step="0.1" />
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">
+                            Рост ставки и инфляция
+                        </label>
+                        <InputNumber class="form-control"
+                                     @bind-Value="alternative.InflationAndRate"
+                                     step="0.1" />
+                    </div>
+
+                </div>
+
+                <!-- Возможности -->
+                <h6 class="mb-3">Коэффициенты возможностей</h6>
+
+                <div class="row g-3">
+
+                    <div class="col-md-6">
+                        <label class="form-label">
+                            Рост специального/оборонного заказа
+                        </label>
+                        <InputNumber class="form-control"
+                                     @bind-Value="alternative.SpecialOrderGrowth"
+                                     step="0.1" />
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">
+                            Преференции за локализацию телематики
+                        </label>
+                        <InputNumber class="form-control"
+                                     @bind-Value="alternative.TelematicsBenefits"
+                                     step="0.1" />
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">
+                            Субсидии и гранты
+                        </label>
+                        <InputNumber class="form-control"
+                                     @bind-Value="alternative.SubsidiesAndGrants"
+                                     step="0.1" />
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">
+                            Государственный заказ на спецтранспорт
+                        </label>
+                        <InputNumber class="form-control"
+                                     @bind-Value="alternative.StateTransportOrder"
+                                     step="0.1" />
+                    </div>
+
+                </div>
+
+            </div>
+        </div>
+    }
+
+    <div class="d-flex justify-content-end mb-4">
+        <button class="btn btn-primary px-4"
+                @onclick="SaveParameters">
+            Сохранить параметры
+        </button>
+    </div>
+
+    @if (IsSaved)
+    {
+        <div class="alert alert-success">
+            Параметры проекта успешно сохранены.
+        </div>
+    }
+
+</div>
+
+@code {
+    private double InitialInvestment
+    {
+        get => Calculator.Settings.InitialInvestment;
+        set => Calculator.Settings.InitialInvestment = value;
+    }
+
+    private double AnnualProfit
+    {
+        get => Calculator.Settings.AnnualProfit;
+        set => Calculator.Settings.AnnualProfit = value;
+    }
+
+    private int ProjectYears
+    {
+        get => Calculator.Settings.ProjectYears;
+        set => Calculator.Settings.ProjectYears = value;
+    }
+
+    private double DiscountRate
+    {
+        get => Calculator.Settings.DiscountRate;
+        set => Calculator.Settings.DiscountRate = value;
+    }
+
+    private Alternative[] Alternatives => Calculator.GetAlternatives();
+
+    private bool IsSaved = false;
+
+    private void SaveParameters()
+    {
+        IsSaved = true;
+    }
+}
